@@ -1,173 +1,188 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Relu Consultancy — Data Explorer</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relu Consultancy Data Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+  <style>
+    :root { --pine:#1e3b34; --paper:#fff; --mist:#f3f5f4; --ink:#1c2321; --grey:#5d6965; --line:#dde3e0; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font:15px/1.45 "Source Sans 3", system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+    .wrap { max-width:1240px; margin:0 auto; padding:0 24px; }
+    a { color:var(--pine); text-underline-offset:3px; }
+    :focus-visible { outline:2px solid #6f9488; outline-offset:2px; }
+
+    header { background:var(--pine); color:#fff; padding-top:28px; }
+    .masthead { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+    h1 { font:600 28px/1.2 "Source Serif 4", Georgia, serif; }
+    header p { color:#c3d1cc; margin-top:4px; }
+    header a { color:#fff; }
+    nav { display:flex; gap:4px; margin-top:24px; }
+    nav button { font:600 15px "Source Sans 3", system-ui, sans-serif; border:0; cursor:pointer; padding:11px 18px; border-radius:4px 4px 0 0; background:transparent; color:#c3d1cc; }
+    nav button[aria-pressed="true"] { background:var(--paper); color:var(--ink); }
+    nav span { font-weight:400; margin-left:8px; opacity:.75; font-variant-numeric:tabular-nums; }
+
+    .summary { display:flex; flex-wrap:wrap; gap:16px 48px; padding:22px 0; border-bottom:1px solid var(--line); }
+    .summary div { display:flex; flex-direction:column-reverse; }
+    .summary dt { color:var(--grey); font-size:14px; }
+    .summary dd { font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; }
+
+    .controls { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:18px 0; }
+    input[type=search] { font:inherit; width:340px; max-width:100%; padding:8px 12px; border:1px solid #bcc6c2; border-radius:4px; }
+    input[type=checkbox] { accent-color:var(--pine); margin-right:6px; }
+
+    .scroll { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; text-align:left; }
+    th { font-weight:600; font-size:14px; background:var(--mist); white-space:nowrap; }
+    th, td { padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+    tbody tr:hover { background:#f8faf9; }
+    td:first-child { font-weight:600; min-width:220px; }
+    .clip { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-width:180px; max-width:300px; }
+    .num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .empty { text-align:center; color:var(--grey); padding:40px; font-weight:400; }
+
+    footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 0 40px; color:var(--grey); }
+    footer button { font:inherit; padding:6px 16px; margin-left:6px; background:#fff; border:1px solid #bcc6c2; border-radius:4px; cursor:pointer; }
+    footer button:disabled { opacity:.4; cursor:default; }
+    [hidden] { display:none !important; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <div class="max-w-7xl mx-auto px-4 py-8">
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight">Relu Consultancy Data Explorer</h1>
-        <p class="text-sm text-slate-400">Live Supabase + FastAPI dashboard for Disney Cruise Line & Ingredients Network</p>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="masthead">
+        <div>
+          <h1>Relu Consultancy Data Explorer</h1>
+          <p>Search and browse cruise sailings and ingredient companies</p>
+        </div>
+        <a href="/docs" target="_blank" rel="noopener">API documentation</a>
       </div>
-      <a href="/docs" target="_blank" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">
-        Swagger API Docs →
-      </a>
+      <nav aria-label="Dataset">
+        <button type="button" data-tab="disney" aria-pressed="true">Disney cruises<span id="c-disney"></span></button>
+        <button type="button" data-tab="ingredients" aria-pressed="false">Ingredient companies<span id="c-ingredients"></span></button>
+      </nav>
     </div>
+  </header>
 
-    <!-- KPI Cards -->
-    <div id="stats" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Total Cruises</p><p id="s-total" class="text-2xl font-bold mt-1">...</p></div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Pacific Cruises</p><p id="s-pacific" class="text-2xl font-bold mt-1">...</p></div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Holiday Cruises</p><p id="s-holiday" class="text-2xl font-bold mt-1">...</p></div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">&gt;2 Sailing Dates</p><p id="s-dates" class="text-2xl font-bold mt-1">...</p></div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Miami / London</p><p id="s-ports" class="text-2xl font-bold mt-1">...</p></div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Ingredients Cos.</p><p id="s-ing" class="text-2xl font-bold mt-1 text-emerald-400">...</p></div>
+  <main class="wrap">
+    <dl class="summary" id="summary"></dl>
+    <div class="controls">
+      <input id="search" type="search" aria-label="Search">
+      <label id="holiday-wrap"><input id="holiday-only" type="checkbox">Holiday cruises only</label>
     </div>
-
-    <!-- Tabs & Controls -->
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
-      <div class="flex gap-2">
-        <button id="tab-disney" onclick="switchTab('disney')" class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white">Disney Cruises</button>
-        <button id="tab-ingredients" onclick="switchTab('ingredients')" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Ingredients Network</button>
-      </div>
-      <div class="flex items-center gap-3">
-        <label id="holiday-wrap" class="flex items-center gap-2 text-sm text-slate-300">
-          <input id="holiday-only" type="checkbox" onchange="resetAndLoad()" class="rounded" />
-          Holiday only
-        </label>
-        <input id="search" type="text" placeholder="Search..." oninput="debounceLoad()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm w-64 focus:outline-none focus:border-indigo-500" />
-      </div>
-    </div>
-
-    <!-- Table -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead id="thead" class="bg-slate-800/70 text-slate-300 text-xs uppercase"></thead>
-        <tbody id="tbody" class="divide-y divide-slate-800"></tbody>
+    <div class="scroll">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
       </table>
     </div>
-
-    <!-- Pagination -->
-    <div class="flex items-center justify-between mt-4 text-sm text-slate-400">
-      <span id="page-info">Loading...</span>
-      <div class="flex gap-2">
-        <button id="prev-btn" onclick="changePage(-1)" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Prev</button>
-        <button id="next-btn" onclick="changePage(1)" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Next</button>
+    <footer>
+      <span id="page-info" aria-live="polite">Loading</span>
+      <div>
+        <button type="button" id="prev-btn" disabled>Previous</button>
+        <button type="button" id="next-btn" disabled>Next</button>
       </div>
-    </div>
-  </div>
+    </footer>
+  </main>
 
   <script>
-    let activeTab = "disney";
-    let page = 1;
+    const $ = id => document.getElementById(id);
     const limit = 25;
-    let total = 0;
-    let timer = null;
+    let tab = "disney", page = 1, timer, stats, latest = 0;
+
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const text = v => (v === null || v === undefined || v === "" || v === "N/A") ? "–" : esc(v);
+    const clip = v => `<div class="clip" title="${text(v)}">${text(v)}</div>`;
+    const num = v => `<span class="num">${text(v)}</span>`;
+    const link = v => /^https?:\/\//i.test(v || "") ? `<a href="${esc(v)}" target="_blank" rel="noopener">Visit site</a>` : "–";
+
+    const views = {
+      disney: {
+        placeholder: "Search title, ship, region or port",
+        columns: [["Cruise title","Cruise Title",text], ["Ship","Ship Name",text], ["Region","Destination / Region",text],
+                  ["Departure port","Departure Port",text], ["Dates","Total Dates Count",num],
+                  ["Starting price","Starting Price",num], ["Holiday","Is Holiday Cruise",text]],
+        summary: [["Cruises","total_cruises"], ["Pacific","pacific_cruises"], ["Holiday","holiday_cruises"],
+                  ["More than 2 sailing dates","multi_date_cruises"], ["From Miami, London or Southampton","miami_london_cruises"]]
+      },
+      ingredients: {
+        placeholder: "Search company, category, market or activity",
+        columns: [["Company","Company Name",text], ["Primary activity","Primary Business Activity",clip],
+                  ["Sales markets","Sales Markets",clip], ["Categories","Categories",clip],
+                  ["Email","Email",text], ["Website","Website",link]],
+        summary: [["Companies","total_companies"]]
+      }
+    };
+
+    const fmt = n => n === undefined ? "–" : n.toLocaleString();
+
+    function drawSummary() {
+      $("summary").innerHTML = views[tab].summary.map(([label, key]) =>
+        `<div><dt>${label}</dt><dd>${fmt(stats?.[key])}</dd></div>`).join("");
+    }
 
     async function loadStats() {
-      const res = await fetch("/api/stats");
-      const d = await res.json();
-      document.getElementById("s-total").textContent = d.total_cruises.toLocaleString();
-      document.getElementById("s-pacific").textContent = d.pacific_cruises.toLocaleString();
-      document.getElementById("s-holiday").textContent = d.holiday_cruises.toLocaleString();
-      document.getElementById("s-dates").textContent = d.multi_date_cruises.toLocaleString();
-      document.getElementById("s-ports").textContent = d.miami_london_cruises.toLocaleString();
-      document.getElementById("s-ing").textContent = d.total_companies.toLocaleString();
+      try {
+        const res = await fetch("/api/stats");
+        if (!res.ok) throw new Error();
+        stats = await res.json();
+        $("c-disney").textContent = fmt(stats.total_cruises);
+        $("c-ingredients").textContent = fmt(stats.total_companies);
+      } catch { /* figures stay as dashes */ }
+      drawSummary();
     }
 
-    function switchTab(tab) {
-      activeTab = tab;
-      page = 1;
-      document.getElementById("search").value = "";
-      document.getElementById("holiday-wrap").style.display = tab === "disney" ? "flex" : "none";
-      document.getElementById("tab-disney").className = tab === "disney"
-        ? "px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white"
-        : "px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
-      document.getElementById("tab-ingredients").className = tab === "ingredients"
-        ? "px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white"
-        : "px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
-      loadData();
-    }
-
-    function debounceLoad() {
-      clearTimeout(timer);
-      timer = setTimeout(resetAndLoad, 300);
-    }
-
-    function resetAndLoad() {
-      page = 1;
-      loadData();
-    }
-
-    function changePage(delta) {
-      page = Math.max(1, page + delta);
-      loadData();
+    function message(msg) {
+      $("tbody").innerHTML = `<tr><td class="empty" colspan="${views[tab].columns.length}">${msg}</td></tr>`;
     }
 
     async function loadData() {
-      const q = encodeURIComponent(document.getElementById("search").value.trim());
-      const holiday = document.getElementById("holiday-only").checked;
-      const url = activeTab === "disney"
-        ? `/api/disney?page=${page}&limit=${limit}&search=${q}&holiday_only=${holiday}`
-        : `/api/ingredients?page=${page}&limit=${limit}&search=${q}`;
-
-      const res = await fetch(url);
-      const data = await res.json();
-      total = data.total;
-
-      const thead = document.getElementById("thead");
-      const tbody = document.getElementById("tbody");
-
-      if (activeTab === "disney") {
-        thead.innerHTML = `<tr>
-          <th class="px-4 py-3">Cruise Title</th>
-          <th class="px-4 py-3">Ship</th>
-          <th class="px-4 py-3">Region</th>
-          <th class="px-4 py-3">Departure</th>
-          <th class="px-4 py-3">Dates</th>
-          <th class="px-4 py-3">Price</th>
-          <th class="px-4 py-3">Holiday</th>
-        </tr>`;
-        tbody.innerHTML = data.items.map(r => `<tr class="hover:bg-slate-800/40">
-          <td class="px-4 py-3 font-medium text-white">${r["Cruise Title"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300">${r["Ship Name"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300">${r["Destination / Region"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300">${r["Departure Port"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300">${r["Total Dates Count"] ?? "N/A"}</td>
-          <td class="px-4 py-3 text-emerald-400 font-medium">${r["Starting Price"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300">${r["Is Holiday Cruise"] || "N/A"}</td>
-        </tr>`).join("");
-      } else {
-        thead.innerHTML = `<tr>
-          <th class="px-4 py-3">Company Name</th>
-          <th class="px-4 py-3">Primary Activity</th>
-          <th class="px-4 py-3">Sales Markets</th>
-          <th class="px-4 py-3">Categories</th>
-          <th class="px-4 py-3">Email</th>
-          <th class="px-4 py-3">Website</th>
-        </tr>`;
-        tbody.innerHTML = data.items.map(r => `<tr class="hover:bg-slate-800/40">
-          <td class="px-4 py-3 font-medium text-white">${r["Company Name"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300">${r["Primary Business Activity"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300 max-w-xs truncate">${r["Sales Markets"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300 max-w-xs truncate">${r["Categories"] || "N/A"}</td>
-          <td class="px-4 py-3 text-slate-300">${r["Email"] || "N/A"}</td>
-          <td class="px-4 py-3">${r["Website"] && r["Website"] !== "N/A" ? `<a href="${r["Website"]}" target="_blank" class="text-indigo-400 hover:underline">Visit</a>` : "N/A"}</td>
-        </tr>`).join("");
+      const id = ++latest;
+      const view = views[tab];
+      const params = new URLSearchParams({ page, limit, search: $("search").value.trim() });
+      if (tab === "disney") params.set("holiday_only", $("holiday-only").checked);
+      $("thead").innerHTML = "<tr>" + view.columns.map(c => `<th scope="col">${c[0]}</th>`).join("") + "</tr>";
+      $("prev-btn").disabled = $("next-btn").disabled = true;
+      try {
+        const res = await fetch(`/api/${tab}?${params}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (id !== latest) return;
+        $("tbody").innerHTML = data.items.map(row =>
+          "<tr>" + view.columns.map(([, key, show]) => `<td>${show(row[key])}</td>`).join("") + "</tr>").join("");
+        if (!data.items.length) message("No matches. Try a shorter search term.");
+        const pages = Math.max(1, Math.ceil(data.total / limit));
+        $("page-info").textContent = `Page ${page} of ${pages}, ${data.total.toLocaleString()} records`;
+        $("prev-btn").disabled = page <= 1;
+        $("next-btn").disabled = page >= pages;
+      } catch {
+        if (id !== latest) return;
+        message("Couldn't load the data. Refresh the page to try again.");
+        $("page-info").textContent = "";
       }
-
-      const maxPage = Math.max(1, Math.ceil(total / limit));
-      document.getElementById("page-info").textContent = `Page ${page} of ${maxPage} (${total.toLocaleString()} total records)`;
-      document.getElementById("prev-btn").disabled = page <= 1;
-      document.getElementById("next-btn").disabled = page >= maxPage;
     }
 
+    function switchTab(name) {
+      tab = name; page = 1;
+      clearTimeout(timer);
+      document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+      $("search").value = "";
+      $("search").placeholder = views[tab].placeholder;
+      $("holiday-wrap").hidden = tab !== "disney";
+      $("tbody").innerHTML = "";
+      drawSummary();
+      loadData();
+    }
+
+    document.querySelectorAll("nav button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    $("search").oninput = () => { clearTimeout(timer); timer = setTimeout(() => { page = 1; loadData(); }, 300); };
+    $("holiday-only").onchange = () => { page = 1; loadData(); };
+    $("prev-btn").onclick = () => { page--; loadData(); };
+    $("next-btn").onclick = () => { page++; loadData(); };
+
+    switchTab("disney");
     loadStats();
-    loadData();
   </script>
 </body>
 </html>
