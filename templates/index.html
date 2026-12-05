@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relu Consultancy — Data Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Relu Consultancy Data Explorer</h1>
+        <p class="text-sm text-slate-400">Live Supabase + FastAPI dashboard for Disney Cruise Line & Ingredients Network</p>
+      </div>
+      <a href="/docs" target="_blank" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">
+        Swagger API Docs →
+      </a>
+    </div>
+
+    <!-- KPI Cards -->
+    <div id="stats" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Total Cruises</p><p id="s-total" class="text-2xl font-bold mt-1">...</p></div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Pacific Cruises</p><p id="s-pacific" class="text-2xl font-bold mt-1">...</p></div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Holiday Cruises</p><p id="s-holiday" class="text-2xl font-bold mt-1">...</p></div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">&gt;2 Sailing Dates</p><p id="s-dates" class="text-2xl font-bold mt-1">...</p></div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Miami / London</p><p id="s-ports" class="text-2xl font-bold mt-1">...</p></div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-400">Ingredients Cos.</p><p id="s-ing" class="text-2xl font-bold mt-1 text-emerald-400">...</p></div>
+    </div>
+
+    <!-- Tabs & Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+      <div class="flex gap-2">
+        <button id="tab-disney" onclick="switchTab('disney')" class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white">Disney Cruises</button>
+        <button id="tab-ingredients" onclick="switchTab('ingredients')" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Ingredients Network</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <label id="holiday-wrap" class="flex items-center gap-2 text-sm text-slate-300">
+          <input id="holiday-only" type="checkbox" onchange="resetAndLoad()" class="rounded" />
+          Holiday only
+        </label>
+        <input id="search" type="text" placeholder="Search..." oninput="debounceLoad()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm w-64 focus:outline-none focus:border-indigo-500" />
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead id="thead" class="bg-slate-800/70 text-slate-300 text-xs uppercase"></thead>
+        <tbody id="tbody" class="divide-y divide-slate-800"></tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex items-center justify-between mt-4 text-sm text-slate-400">
+      <span id="page-info">Loading...</span>
+      <div class="flex gap-2">
+        <button id="prev-btn" onclick="changePage(-1)" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Prev</button>
+        <button id="next-btn" onclick="changePage(1)" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeTab = "disney";
+    let page = 1;
+    const limit = 25;
+    let total = 0;
+    let timer = null;
+
+    async function loadStats() {
+      const res = await fetch("/api/stats");
+      const d = await res.json();
+      document.getElementById("s-total").textContent = d.total_cruises.toLocaleString();
+      document.getElementById("s-pacific").textContent = d.pacific_cruises.toLocaleString();
+      document.getElementById("s-holiday").textContent = d.holiday_cruises.toLocaleString();
+      document.getElementById("s-dates").textContent = d.multi_date_cruises.toLocaleString();
+      document.getElementById("s-ports").textContent = d.miami_london_cruises.toLocaleString();
+      document.getElementById("s-ing").textContent = d.total_companies.toLocaleString();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      page = 1;
+      document.getElementById("search").value = "";
+      document.getElementById("holiday-wrap").style.display = tab === "disney" ? "flex" : "none";
+      document.getElementById("tab-disney").className = tab === "disney"
+        ? "px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white"
+        : "px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
+      document.getElementById("tab-ingredients").className = tab === "ingredients"
+        ? "px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white"
+        : "px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
+      loadData();
+    }
+
+    function debounceLoad() {
+      clearTimeout(timer);
+      timer = setTimeout(resetAndLoad, 300);
+    }
+
+    function resetAndLoad() {
+      page = 1;
+      loadData();
+    }
+
+    function changePage(delta) {
+      page = Math.max(1, page + delta);
+      loadData();
+    }
+
+    async function loadData() {
+      const q = encodeURIComponent(document.getElementById("search").value.trim());
+      const holiday = document.getElementById("holiday-only").checked;
+      const url = activeTab === "disney"
+        ? `/api/disney?page=${page}&limit=${limit}&search=${q}&holiday_only=${holiday}`
+        : `/api/ingredients?page=${page}&limit=${limit}&search=${q}`;
+
+      const res = await fetch(url);
+      const data = await res.json();
+      total = data.total;
+
+      const thead = document.getElementById("thead");
+      const tbody = document.getElementById("tbody");
+
+      if (activeTab === "disney") {
+        thead.innerHTML = `<tr>
+          <th class="px-4 py-3">Cruise Title</th>
+          <th class="px-4 py-3">Ship</th>
+          <th class="px-4 py-3">Region</th>
+          <th class="px-4 py-3">Departure</th>
+          <th class="px-4 py-3">Dates</th>
+          <th class="px-4 py-3">Price</th>
+          <th class="px-4 py-3">Holiday</th>
+        </tr>`;
+        tbody.innerHTML = data.items.map(r => `<tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 font-medium text-white">${r["Cruise Title"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300">${r["Ship Name"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300">${r["Destination / Region"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300">${r["Departure Port"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300">${r["Total Dates Count"] ?? "N/A"}</td>
+          <td class="px-4 py-3 text-emerald-400 font-medium">${r["Starting Price"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300">${r["Is Holiday Cruise"] || "N/A"}</td>
+        </tr>`).join("");
+      } else {
+        thead.innerHTML = `<tr>
+          <th class="px-4 py-3">Company Name</th>
+          <th class="px-4 py-3">Primary Activity</th>
+          <th class="px-4 py-3">Sales Markets</th>
+          <th class="px-4 py-3">Categories</th>
+          <th class="px-4 py-3">Email</th>
+          <th class="px-4 py-3">Website</th>
+        </tr>`;
+        tbody.innerHTML = data.items.map(r => `<tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 font-medium text-white">${r["Company Name"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300">${r["Primary Business Activity"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300 max-w-xs truncate">${r["Sales Markets"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300 max-w-xs truncate">${r["Categories"] || "N/A"}</td>
+          <td class="px-4 py-3 text-slate-300">${r["Email"] || "N/A"}</td>
+          <td class="px-4 py-3">${r["Website"] && r["Website"] !== "N/A" ? `<a href="${r["Website"]}" target="_blank" class="text-indigo-400 hover:underline">Visit</a>` : "N/A"}</td>
+        </tr>`).join("");
+      }
+
+      const maxPage = Math.max(1, Math.ceil(total / limit));
+      document.getElementById("page-info").textContent = `Page ${page} of ${maxPage} (${total.toLocaleString()} total records)`;
+      document.getElementById("prev-btn").disabled = page <= 1;
+      document.getElementById("next-btn").disabled = page >= maxPage;
+    }
+
+    loadStats();
+    loadData();
+  </script>
+</body>
+</html>
